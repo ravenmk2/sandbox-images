@@ -1,6 +1,8 @@
 name: Build all images
 
 on:
+  push:
+    branches: ["**"]
   workflow_dispatch:
     inputs:
       prefix:
@@ -18,47 +20,84 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.images.outputs.matrix }}
+      has_images: ${{ steps.images.outputs.has_images }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
-      - name: Discover images
+      - name: Discover changed images
         id: images
         env:
-          INPUT_PREFIX: ${{ inputs.prefix }}
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^' }}
+          HEAD: ${{ github.sha }}
+          INPUT_PREFIX: ${{ inputs.prefix || 'sandbox-' }}
         run: |
           python3 <<'PY'
           import json
           import os
           from pathlib import Path
           import re
+          import subprocess
 
           prefix = os.environ["INPUT_PREFIX"]
           if not re.fullmatch(r"[a-z0-9._-]*", prefix):
               raise SystemExit("Prefix may only contain lowercase letters, digits, dots, underscores, and hyphens")
 
-          images = sorted(path.parent.name for path in Path(".").glob("*/Dockerfile") if path.is_file())
-          if not images:
+          all_images = {
+              path.parent.name
+              for path in Path(".").glob("*/Dockerfile")
+              if path.is_file()
+          }
+          if not all_images:
               raise SystemExit("No images found")
 
-          for image in images:
+          for image in all_images:
               if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", image):
                   raise SystemExit(f"Invalid image directory: {image}")
               if not re.fullmatch(r"[a-z0-9]+([._-][a-z0-9]+)*", prefix + image):
                   raise SystemExit(f"Invalid image repository name: {prefix + image}")
 
+          base = os.environ["BASE"]
+          has_base = base != "0" * 40 and subprocess.run(
+              ["git", "cat-file", "-e", f"{base}^{{commit}}"],
+              stdout=subprocess.DEVNULL,
+              stderr=subprocess.DEVNULL,
+              check=False,
+          ).returncode == 0
+
+          if not has_base:
+              images = sorted(all_images)
+          else:
+              changed_files = subprocess.check_output(
+                  ["git", "diff", "--name-only", base, os.environ["HEAD"]],
+                  text=True,
+              ).splitlines()
+              shared_files = {".dockerignore", ".github/workflows/build-all.yml"}
+              if shared_files.intersection(changed_files):
+                  images = sorted(all_images)
+              else:
+                  images = sorted({
+                      Path(file).parts[0]
+                      for file in changed_files
+                      if Path(file).parts[0] in all_images
+                  })
+
           matrix = json.dumps({"image": images}, separators=(",", ":"))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"matrix={matrix}\n")
+              output.write(f"has_images={str(bool(images)).lower()}\n")
           PY
 
   build:
     needs: prepare
+    if: needs.prepare.outputs.has_images == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     concurrency:
-      group: publish-${{ github.repository_owner }}-${{ inputs.prefix }}${{ matrix.image }}
+      group: publish-${{ github.repository_owner }}-${{ inputs.prefix || 'sandbox-' }}${{ matrix.image }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v6
@@ -67,7 +106,7 @@ jobs:
         id: image
         env:
           IMAGE_DIRECTORY: ${{ matrix.image }}
-          INPUT_PREFIX: ${{ inputs.prefix }}
+          INPUT_PREFIX: ${{ inputs.prefix || 'sandbox-' }}
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           echo "name=ghcr.io/${owner}/${INPUT_PREFIX}${IMAGE_DIRECTORY}" >> "$GITHUB_OUTPUT"
