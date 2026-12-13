@@ -1,0 +1,48 @@
+name: Cleanup images
+
+on:
+  schedule:
+    - cron: '17 4 * * 0'
+      timezone: Asia/Shanghai
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview cleanup without deleting versions
+        type: boolean
+        required: true
+        default: true
+      retention_days:
+        description: Days to keep recently updated versions (minimum 1)
+        type: number
+        required: true
+        default: 7
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  cleanup:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [sandbox-dev-env-aio, sandbox-node, sandbox-python]
+    concurrency:
+      # Serialize with both build workflows for this package.
+      group: publish-${{ github.repository_owner }}-${{ matrix.package }}
+      queue: max
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Clean up ${{ matrix.package }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PACKAGE_NAME: ${{ matrix.package }}
+          RETENTION_DAYS: ${{ inputs.retention_days }}
+          APPLY: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && toJSON(inputs.dry_run) == 'false') }}
+        run: python3 -I .github/scripts/cleanup_images.py
