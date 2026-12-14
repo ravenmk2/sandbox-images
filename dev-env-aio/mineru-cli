@@ -1,0 +1,37 @@
+#!/bin/sh
+# Flash with automatic OCR can still request weights. Prefer text mode for offline PDFs.
+set -eu
+name=${0##*/}
+cli="/opt/mineru/bin/$name"
+if [ "$name" = mineru-python ]; then
+    exec /opt/mineru/bin/python "$@"
+fi
+if [ "${1:-}" = parse ]; then
+    tier=
+    next_tier=false
+    text_only=true
+    for arg do
+        if [ "$next_tier" = true ]; then
+            tier=$arg
+            next_tier=false
+            continue
+        fi
+        case "$arg" in
+            --) break ;;
+            --remote|--remote-url|--remote-url=*|--after|--after=*) exec "$cli" "$@" ;;
+            --tier) next_tier=true ;;
+            --tier=*) tier=${arg#--tier=} ;;
+            --ocr-mode|--ocr-mode=*) text_only=false ;;
+        esac
+    done
+    shift
+    if [ -z "$tier" ]; then
+        tier=flash
+        set -- --tier flash "$@"
+    fi
+    if [ "$name" = mineru-kit ] && [ "$tier" = flash ] && [ "$text_only" = true ]; then
+        set -- --ocr-mode txt "$@"
+    fi
+    set -- parse "$@"
+fi
+exec "$cli" "$@"

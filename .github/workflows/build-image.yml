@@ -37,7 +37,7 @@ jobs:
           IMAGE_DIRECTORY: ${{ inputs.directory }}
           INPUT_PREFIX: ${{ inputs.prefix }}
         run: |
-          if [[ ! "$IMAGE_DIRECTORY" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+          if [[ "$IMAGE_DIRECTORY" == docs || ! "$IMAGE_DIRECTORY" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
             echo "Invalid image directory: $IMAGE_DIRECTORY" >&2
             exit 1
           fi

@@ -3,6 +3,9 @@ name: Build all images
 on:
   push:
     branches: ["**"]
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
   workflow_dispatch:
     inputs:
       prefix:
@@ -29,7 +32,7 @@ jobs:
       - name: Discover changed images
         id: images
         env:
-          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^' }}
+          BASE: ${{ github.event.before }}
           HEAD: ${{ github.sha }}
           INPUT_PREFIX: ${{ inputs.prefix || 'sandbox-' }}
         run: |
@@ -47,7 +50,7 @@ jobs:
           all_images = {
               path.parent.name
               for path in Path(".").glob("*/Dockerfile")
-              if path.is_file()
+              if path.is_file() and path.parent.name != "docs"
           }
           if not all_images:
               raise SystemExit("No images found")
@@ -59,7 +62,8 @@ jobs:
                   raise SystemExit(f"Invalid image repository name: {prefix + image}")
 
           base = os.environ["BASE"]
-          has_base = base != "0" * 40 and subprocess.run(
+          # Manual dispatch builds all images, even after a documentation-only commit.
+          has_base = bool(base) and base != "0" * 40 and subprocess.run(
               ["git", "cat-file", "-e", f"{base}^{{commit}}"],
               stdout=subprocess.DEVNULL,
               stderr=subprocess.DEVNULL,
@@ -69,19 +73,17 @@ jobs:
           if not has_base:
               images = sorted(all_images)
           else:
+              # Report both sides of moves and keep paths unquoted, including non-ASCII names.
               changed_files = subprocess.check_output(
-                  ["git", "diff", "--name-only", base, os.environ["HEAD"]],
-                  text=True,
-              ).splitlines()
+                  ["git", "diff", "--name-only", "--no-renames", "-z", base, os.environ["HEAD"]],
+                  text=True, errors="surrogateescape",
+              ).split("\0")
               shared_files = {".dockerignore", ".github/workflows/build-all.yml"}
               if shared_files.intersection(changed_files):
                   images = sorted(all_images)
               else:
-                  images = sorted({
-                      Path(file).parts[0]
-                      for file in changed_files
-                      if Path(file).parts[0] in all_images
-                  })
+                  changed_dirs = {path.partition("/")[0] for path in changed_files}
+                  images = sorted(all_images & changed_dirs)
 
           matrix = json.dumps({"image": images}, separators=(",", ":"))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:

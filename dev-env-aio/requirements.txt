@@ -1,0 +1,26 @@
+# CPU transcription, OCR, video and barcode processing
+# faster-whisper 1.2.1 calls av.open(metadata_errors=...), removed in PyAV 19.
+av==16.1.0
+faster-whisper==1.2.1
+numpy
+opencv-python-headless
+pytesseract
+zxing-cpp
+
+# HTTP, data processing, reports and database clients
+beautifulsoup4
+cryptography
+lxml
+markitdown[docx,pdf,pptx,xls,xlsx]==0.1.10
+matplotlib
+openpyxl
+pandas
+pillow
+pymysql
+python-docx
+python-pptx
+pyyaml
+redis
+requests
+xlrd
+xlsxwriter
