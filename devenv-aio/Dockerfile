@@ -48,14 +48,14 @@ FROM downloads AS tools
 ARG TARGETARCH
 ARG TOOLS_CACHE_BUST
 ARG TOOL_RELEASE_BASE_URL=https://github.com/ravenmk2
-RUN --mount=type=cache,id=tools-${TARGETARCH},target=/var/cache/dev-env-aio-tools,sharing=locked \
+RUN --mount=type=cache,id=tools-${TARGETARCH},target=/var/cache/devenv-aio-tools,sharing=locked \
     set -eu; \
     echo "Resolving latest tool releases: ${TOOLS_CACHE_BUST:-cache not busted}"; \
     case "$TARGETARCH" in \
         amd64|arm64) ;; \
         *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
-    cache=/var/cache/dev-env-aio-tools; \
+    cache=/var/cache/devenv-aio-tools; \
     mkdir -p /out; \
     for project in muxcat barista; do \
         tag="$(curl -fsSL --retry 5 -o /dev/null -w '%{url_effective}' "https://github.com/ravenmk2/${project}/releases/latest")"; \
@@ -83,14 +83,14 @@ RUN --mount=type=cache,id=tools-${TARGETARCH},target=/var/cache/dev-env-aio-tool
 FROM downloads AS mat
 ARG TARGETARCH
 ARG MAT_DOWNLOAD_BASE_URL=https://download.eclipse.org/mat
-RUN --mount=type=cache,id=mat-1.17.0-${TARGETARCH},target=/var/cache/dev-env-aio-mat,sharing=locked \
+RUN --mount=type=cache,id=mat-1.17.0-${TARGETARCH},target=/var/cache/devenv-aio-mat,sharing=locked \
     set -eu; \
     case "$TARGETARCH" in \
         amd64) mat_arch=x86_64 ;; \
         arm64) mat_arch=aarch64 ;; \
         *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
-    archive=/var/cache/dev-env-aio-mat/MemoryAnalyzer-1.17.0.20260601-linux.gtk.${mat_arch}.zip; \
+    archive=/var/cache/devenv-aio-mat/MemoryAnalyzer-1.17.0.20260601-linux.gtk.${mat_arch}.zip; \
     if [ ! -f "$archive" ]; then \
         curl -fsSL --retry 5 -o "${archive}.tmp" \
             "${MAT_DOWNLOAD_BASE_URL}/1.17.0/rcp/MemoryAnalyzer-1.17.0.20260601-linux.gtk.${mat_arch}.zip"; \
@@ -104,9 +104,9 @@ RUN --mount=type=cache,id=mat-1.17.0-${TARGETARCH},target=/var/cache/dev-env-aio
 FROM downloads AS maven
 ARG MAVEN_VERSION=3.10.2
 ARG MAVEN_SHA512=57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119
-RUN --mount=type=cache,id=maven-${MAVEN_VERSION},target=/var/cache/dev-env-aio-maven,sharing=locked \
+RUN --mount=type=cache,id=maven-${MAVEN_VERSION},target=/var/cache/devenv-aio-maven,sharing=locked \
     set -eu; \
-    cache=/var/cache/dev-env-aio-maven; \
+    cache=/var/cache/devenv-aio-maven; \
     asset="apache-maven-${MAVEN_VERSION}-bin.tar.gz"; \
     archive="${cache}/${asset}"; \
     if [ ! -f "$archive" ]; then \
@@ -123,9 +123,9 @@ FROM downloads AS gradle
 ARG GRADLE_VERSION=9.9.3
 ARG GRADLE_SHA256=4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b
 ARG GRADLE_DOWNLOAD_BASE_URL=https://services.gradle.org/distributions
-RUN --mount=type=cache,id=gradle-${GRADLE_VERSION},target=/var/cache/dev-env-aio-gradle,sharing=locked \
+RUN --mount=type=cache,id=gradle-${GRADLE_VERSION},target=/var/cache/devenv-aio-gradle,sharing=locked \
     set -eu; \
-    cache=/var/cache/dev-env-aio-gradle; \
+    cache=/var/cache/devenv-aio-gradle; \
     asset="gradle-${GRADLE_VERSION}-bin.zip"; \
     archive="${cache}/${asset}"; \
     if [ ! -f "$archive" ]; then \

@@ -1,12 +1,12 @@
-# dev-env-aio
+# devenv-aio
 
-面向 OpenSandbox 的 Docker 后端，供 AI 助手在临时工作区内开发、复现网页问题、分析录屏和生成报告。默认发布名为 `sandbox-dev-env-aio`。以 Linux AMD64 为主要验证平台，同时保留 ARM64 构建。
+面向 OpenSandbox 的 Docker 后端，供 AI 助手在临时工作区内开发、复现网页问题、分析录屏和生成报告。默认发布名为 `sandbox-devenv-aio`。以 Linux AMD64 为主要验证平台，同时保留 ARM64 构建。
 
 镜像基于 Debian 13 和 Python 3.14，工作目录为 `/workspace`。继承上游默认用户 root，运行平台可以覆盖用户和启动命令。镜像不会自行启动服务，也不会自动调用 `dev-env-init`。
 
 ## 常用操作
 
-在任意工作目录执行 `cat "$SANDBOX_GUIDE"` 可读取[镜像内速查说明](../../dev-env-aio/ENVIRONMENT.md)。文件固定放在 `/usr/local/share/sandbox/ENVIRONMENT.md`，挂载项目或改变工作目录不会影响读取。若要助手启动时主动读取，可采用[仓库说明中的提示](../../README.md#让助手快速了解环境)。
+在任意工作目录执行 `cat "$SANDBOX_GUIDE"` 可读取[镜像内速查说明](../../devenv-aio/ENVIRONMENT.md)。文件固定放在 `/usr/local/share/sandbox/ENVIRONMENT.md`，挂载项目或改变工作目录不会影响读取。若要助手启动时主动读取，可采用[仓库说明中的提示](../../README.md#让助手快速了解环境)。
 
 ### Office 读写与离线文档提取
 
@@ -135,14 +135,14 @@ MiSans 在独立构建阶段下载，两个架构共享同一份产物。官方�
 从仓库根目录构建，在断网容器里复查 Python、浏览器和本地模型。
 
 ```sh
-docker buildx build --load --platform linux/amd64 -t sandbox-dev-env-aio:local dev-env-aio
-docker run --rm --network none -i sandbox-dev-env-aio:local python - < dev-env-aio/smoke.py
-docker run --rm --network none -i sandbox-dev-env-aio:local python - < dev-env-aio/smoke-docs.py
-docker run --rm --network none -w /tmp sandbox-dev-env-aio:local sh -c 'cat "$SANDBOX_GUIDE"'
-docker run --rm --network none sandbox-dev-env-aio:local pip3 check
+docker buildx build --load --platform linux/amd64 -t sandbox-devenv-aio:local devenv-aio
+docker run --rm --network none -i sandbox-devenv-aio:local python - < devenv-aio/smoke.py
+docker run --rm --network none -i sandbox-devenv-aio:local python - < devenv-aio/smoke-docs.py
+docker run --rm --network none -w /tmp sandbox-devenv-aio:local sh -c 'cat "$SANDBOX_GUIDE"'
+docker run --rm --network none sandbox-devenv-aio:local pip3 check
 ```
 
-- [Dockerfile](../../dev-env-aio/Dockerfile) 将 APT、Python 库、浏览器、模型和工具下载分开缓存。跨架构共享模型层，按目标架构选择二进制。优先使用 `COPY --link` 合并独立产物。仅在 `tools` 阶段使用每次 CI 都变化的 `TOOLS_CACHE_BUST`，最后复制本地脚本。GitHub Actions 的 [BuildKit 缓存挂载](https://docs.docker.com/build/ci/github-actions/cache/) 默认不跨运行保留。
-- [Python 依赖](../../dev-env-aio/requirements.txt) 通过 uv 安装到临时前缀再合并到 `/usr/local`。3.14 能覆盖当前语音依赖的双架构预编译包。升级时检查 PyAV 的文件解码接口，单独验证 `import` 无法发现这类问题。Playwright 和 MinerU 分别在独立阶段固定版本。MinerU 依赖中只允许 jieba 从源码构建。[文档测试](../../dev-env-aio/smoke-docs.py) 会读写三种 Office 文件并检查 Markdown 内容，在原生架构额外验证空模型目录下的 PDF 解析。
-- [多语言 small 模型](https://huggingface.co/Systran/faster-whisper-small/tree/536b0662742c02347bc0e980a01041f333bce120) 的四个运行文件共 486,212,372 字节。升级时在下载前核对总量，超过 512 MB 先征得确认。同步更新固定提交和 [SHA-256 清单](../../dev-env-aio/whisper.sha256)。kubectl 和 yq 的版本与两个架构的校验值也要一起更新。
-- 构建时先断网执行 [冒烟测试](../../dev-env-aio/smoke.py)，验证依赖、客户端和 OCR 语言包。原生架构额外启动 Chromium、解码 WAV 并运行模型。跨架构模拟构建跳过浏览器启动和推理，应在目标主机上补跑上面的离线验证。安装软件和下载模型的阶段需要联网。
+- [Dockerfile](../../devenv-aio/Dockerfile) 将 APT、Python 库、浏览器、模型和工具下载分开缓存。跨架构共享模型层，按目标架构选择二进制。优先使用 `COPY --link` 合并独立产物。仅在 `tools` 阶段使用每次 CI 都变化的 `TOOLS_CACHE_BUST`，最后复制本地脚本。GitHub Actions 的 [BuildKit 缓存挂载](https://docs.docker.com/build/ci/github-actions/cache/) 默认不跨运行保留。
+- [Python 依赖](../../devenv-aio/requirements.txt) 通过 uv 安装到临时前缀再合并到 `/usr/local`。3.14 能覆盖当前语音依赖的双架构预编译包。升级时检查 PyAV 的文件解码接口，单独验证 `import` 无法发现这类问题。Playwright 和 MinerU 分别在独立阶段固定版本。MinerU 依赖中只允许 jieba 从源码构建。[文档测试](../../devenv-aio/smoke-docs.py) 会读写三种 Office 文件并检查 Markdown 内容，在原生架构额外验证空模型目录下的 PDF 解析。
+- [多语言 small 模型](https://huggingface.co/Systran/faster-whisper-small/tree/536b0662742c02347bc0e980a01041f333bce120) 的四个运行文件共 486,212,372 字节。升级时在下载前核对总量，超过 512 MB 先征得确认。同步更新固定提交和 [SHA-256 清单](../../devenv-aio/whisper.sha256)。kubectl 和 yq 的版本与两个架构的校验值也要一起更新。
+- 构建时先断网执行 [冒烟测试](../../devenv-aio/smoke.py)，验证依赖、客户端和 OCR 语言包。原生架构额外启动 Chromium、解码 WAV 并运行模型。跨架构模拟构建跳过浏览器启动和推理，应在目标主机上补跑上面的离线验证。安装软件和下载模型的阶段需要联网。

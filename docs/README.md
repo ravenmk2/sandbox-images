@@ -1,10 +1,10 @@
 # 镜像公共规范
 
-新增或维护镜像时，按本文组织构建文件、编写环境速查并验证交付结果。各镜像的用途、版本选择和工具清单见 [dev-env-aio](dev-env-aio/README.md)、[node](node/README.md) 和 [python](python/README.md)。
+新增或维护镜像时，按本文组织构建文件、编写环境速查并验证交付结果。各镜像的用途、版本选择和工具清单见 [devenv-aio](devenv-aio/README.md)、[node](node/README.md) 和 [python](python/README.md)。
 
 ## 目录与职责
 
-每个镜像使用一个仓库一级目录 `<image>/`，该目录同时是构建上下文。`docs/` 是保留的文档目录。镜像目录名以小写字母或数字开头，建议用短横线分隔单词，如 `dev-env-aio`。
+每个镜像使用一个仓库一级目录 `<image>/`，该目录同时是构建上下文。`docs/` 是保留的文档目录。镜像目录名以小写字母或数字开头，建议用短横线分隔单词，如 `devenv-aio`。
 
 | 路径 | 内容 | 随镜像发布 |
 | --- | --- | --- |

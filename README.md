@@ -4,7 +4,7 @@
 
 | 镜像 | 适用场景 |
 | --- | --- |
-| [dev-env-aio](docs/dev-env-aio/README.md) | OpenSandbox 中的多语言开发、录屏转录、网页复现和容器排查 |
+| [devenv-aio](docs/devenv-aio/README.md) | OpenSandbox 中的多语言开发、录屏转录、网页复现和容器排查 |
 | [node](docs/node/README.md) | 只需 Node.js 26 和 npm 的任务 |
 | [python](docs/python/README.md) | 只需 Python 3.15 和 pip 的任务 |
 
@@ -24,7 +24,7 @@
 ## GHCR cleanup
 
 [Cleanup images](.github/workflows/cleanup-images.yml) runs every Sunday at
-04:17 Asia/Shanghai on the default branch. It manages only `sandbox-dev-env-aio`,
+04:17 Asia/Shanghai on the default branch. It manages only `sandbox-devenv-aio`,
 `sandbox-node` and `sandbox-python`. The repository needs Admin access to each
 package under **Package settings → Manage Actions access**.
 

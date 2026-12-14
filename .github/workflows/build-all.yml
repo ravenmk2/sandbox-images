@@ -130,7 +130,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           pull: true
           push: true
-          build-args: ${{ matrix.image == 'dev-env-aio' && format('TOOLS_CACHE_BUST={0}-{1}', github.run_id, github.run_attempt) || '' }}
+          build-args: ${{ matrix.image == 'devenv-aio' && format('TOOLS_CACHE_BUST={0}-{1}', github.run_id, github.run_attempt) || '' }}
           tags: ${{ steps.image.outputs.name }}:latest
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
