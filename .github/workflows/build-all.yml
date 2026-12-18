@@ -18,6 +18,11 @@ permissions:
   contents: read
   packages: write
 
+# Share the queue with build-image.yml for the entire base → derived build.
+concurrency:
+  group: build-images-${{ inputs.prefix || 'sandbox-' }}
+  queue: max
+
 jobs:
   prepare:
     runs-on: ubuntu-latest

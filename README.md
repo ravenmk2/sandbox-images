@@ -19,8 +19,9 @@
 
 ## 构建范围
 
-[images.yaml](images.yaml) 列出参与构建和清理的镜像。推送清单变更会触发全量构建。使用新前缀时，手动运行 [Build all images](.github/workflows/build-all.yml)，先发布基础镜像，再按其 digest 构建派生镜像。独立镜像可并行发布。
+[images.yaml](images.yaml) 列出参与构建和清理的镜像。推送清单变更会触发全量构建。使用新前缀时，手动运行 [Build all images](.github/workflows/build-all.yml)，先发布基础镜像，再按其 digest 构建派生镜像。
 
+- 同一镜像前缀的推送构建、手动批量构建和手动单镜像构建共用一个队列。前一次工作流结束后，下一次才会启动。同一次批量构建中的独立镜像仍可并行发布。
 - 推送时按目录变更构建。修改 `devenv-base/` 会同时更新 `devenv-aio`，只改 `devenv-aio/` 则直接使用已发布的 base。仅改 `docs/**` 或根 `README.md` 不触发构建。
 - 个人工具发布后，手动运行 [Build image](.github/workflows/build-image.yml)，填 `directory=devenv-aio` 即可更新 `latest`。`tag` 可选，`base_tag` 默认 `latest`。手动单镜像构建不会连带发布其他镜像。
 

@@ -23,6 +23,11 @@ permissions:
   contents: read
   packages: write
 
+# Share the queue with build-all.yml so manual builds wait for base publication.
+concurrency:
+  group: build-images-${{ inputs.prefix || 'sandbox-' }}
+  queue: max
+
 jobs:
   build:
     uses: ./.github/workflows/build-publish.yml
