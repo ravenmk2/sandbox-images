@@ -1,6 +1,5 @@
 import hashlib
 import json
-import os
 import unittest
 from contextlib import redirect_stdout
 from datetime import datetime, timezone
@@ -166,14 +165,15 @@ class CleanupTest(unittest.TestCase):
         self.assertEqual(self.deleted, [parent])
 
     def test_reject_invalid_retention(self):
-        with patch.dict(os.environ, PACKAGE_NAME="sandbox-node",
-                        GITHUB_REPOSITORY_OWNER="owner", RETENTION_DAYS="0"):
+        env = {"PACKAGE_NAME": "sandbox-node", "GITHUB_REPOSITORY_OWNER": "owner", "RETENTION_DAYS": "0"}
+        with patch("cleanup_images.os.environ", env):
             with self.assertRaises(ValueError):
                 ghcr.main()
 
     def test_default_is_preview(self):
         self.add()
-        with patch.dict(os.environ, clear=True, PACKAGE_NAME="sandbox-node",
-                        GITHUB_REPOSITORY_OWNER="owner", GITHUB_ACTOR="actor", GITHUB_TOKEN="token"):
+        env = {"PACKAGE_NAME": "sandbox-node", "GITHUB_REPOSITORY_OWNER": "owner",
+               "GITHUB_ACTOR": "actor", "GITHUB_TOKEN": "token"}
+        with patch("cleanup_images.os.environ", env):
             ghcr.main()
         self.assertEqual(self.deleted, [])

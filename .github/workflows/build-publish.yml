@@ -1,0 +1,99 @@
+name: Publish one image
+
+on:
+  workflow_call:
+    inputs:
+      directory:
+        required: true
+        type: string
+      prefix:
+        default: sandbox-
+        type: string
+      tag:
+        type: string
+      base_tag:
+        default: latest
+        type: string
+      built_base:
+        description: Base built in this run whose digest must be used
+        type: string
+      save_digest:
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-${{ github.repository_owner }}-${{ inputs.prefix }}${{ inputs.directory }}
+      queue: max
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install PyYAML==6.0.3
+
+      # Matrix reusable-workflow outputs would only preserve a single base digest.
+      - uses: actions/download-artifact@v8
+        if: inputs.built_base != ''
+        with:
+          name: digest-${{ inputs.built_base }}
+          path: base-output
+
+      - name: Validate inputs and resolve image references
+        id: image
+        env:
+          CUSTOM_TAG: ${{ inputs.tag }}
+          IMAGE_DIRECTORY: ${{ inputs.directory }}
+          INPUT_PREFIX: ${{ inputs.prefix }}
+          BASE_TAG: ${{ inputs.base_tag }}
+          BUILT_BASE: ${{ inputs.built_base }}
+        run: python3 .github/scripts/images.py resolve
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.directory }}
+          file: ${{ inputs.directory }}/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          pull: true
+          push: true
+          build-args: |
+            ${{ steps.image.outputs.base && format('BASE_IMAGE={0}', steps.image.outputs.base) || '' }}
+            ${{ inputs.directory == 'devenv-aio' && format('TOOLS_CACHE_BUST={0}-{1}', github.run_id, github.run_attempt) || '' }}
+          tags: |
+            ${{ steps.image.outputs.name }}:latest
+            ${{ inputs.tag && format('{0}:{1}', steps.image.outputs.name, inputs.tag) || '' }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ inputs.directory }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.directory }}
+
+      - name: Record multi-platform base digest
+        if: inputs.save_digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "$DIGEST" > "$RUNNER_TEMP/digest"
+      - uses: actions/upload-artifact@v7
+        if: inputs.save_digest
+        with:
+          name: digest-${{ inputs.directory }}
+          path: ${{ runner.temp }}/digest
+          if-no-files-found: error
+          overwrite: true
